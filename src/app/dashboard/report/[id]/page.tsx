@@ -1,46 +1,69 @@
 import TopNavBar from '@/components/top-nav-bar';
 import Footer from '@/components/footer';
 import ScoreRing from './score-ring';
+import prisma from '@/lib/prisma';
+import { notFound } from 'next/navigation';
 
-export default function ReportPage({ params }: { params: { id: string } }) {
-  // In production, fetch from DB using params.id
+export default async function ReportPage({ params }: { params: { id: string } }) {
+  const interview = await prisma.interview.findUnique({
+    where: { id: params.id },
+    include: {
+      user: true,
+      answerEvaluations: {
+        orderBy: { createdAt: 'asc' }
+      }
+    }
+  });
+
+  if (!interview) {
+    notFound();
+  }
+
+  if (!interview.feedback) {
+    return (
+      <div className="bg-background text-on-background antialiased min-h-screen flex flex-col selection:bg-primary selection:text-on-primary font-body-md">
+        <TopNavBar activeLink="history" />
+        <main className="flex-grow flex flex-col items-center justify-center">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4" />
+          <h2 className="text-title-lg font-display-md text-on-surface mb-2">Analyzing Your Interview...</h2>
+          <p className="text-body-lg text-on-surface-variant text-center max-w-md">
+            Our AI is currently evaluating your responses and generating a detailed feedback report. Please refresh in a moment.
+          </p>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  const fb = interview.feedback as any;
+  const evals = interview.answerEvaluations || [];
+  
   const feedback = {
-    overallScore: 84,
-    role: 'Senior Frontend Engineer',
-    date: 'Oct 24, 2024',
-    strengths: [
-      { title: 'Clear Architectural Vision', detail: 'Effectively broke down the monolithic migration strategy into digestible, phased deployments.' },
-      { title: 'State Management Deep-Dive', detail: 'Demonstrated profound understanding of React concurrency and state synchronization patterns.' },
-    ],
-    weaknesses: [
-      { title: 'Edge Case Anticipation', detail: 'Could proactively address rate-limiting and offline-sync scenarios during API design discussions.' },
-      { title: 'Conciseness in Explanations', detail: 'Occasionally over-explained foundational concepts before reaching the core solution architecture.' },
-    ],
+    overallScore: fb.mathAverageScores?.overallScore ?? fb.overallScore ?? 0,
+    role: interview.user?.jobRole || 'Candidate',
+    date: new Date(interview.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+    strengths: (fb.strengths || []).map((s: string) => ({ title: 'Observed Strength', detail: s })) as { title: string, detail: string }[],
+    weaknesses: (fb.weaknesses || []).map((w: string) => ({ title: 'Area for Improvement', detail: w })) as { title: string, detail: string }[],
     competencies: [
-      { name: 'Technical Depth', score: 90 },
-      { name: 'Communication', score: 85 },
-      { name: 'System Design', score: 70 },
-    ],
-    timeline: [
-      {
-        time: '04:12',
-        tag: 'System Design',
-        icon: 'psychology',
-        aiQuestion: '"How would you handle real-time collaboration where multiple users are editing the same document node simultaneously?"',
-        userAnswer: '"I\'d implement Operational Transformation (OT) or CRDTs. Given our React stack, I\'d likely lean towards Yjs for CRDTs to avoid the centralized server bottleneck of OT, coupling it with WebSockets for the transport layer..."',
-        feedback: 'Excellent technical selection. Mentioned specific libraries (Yjs) and justified the choice over alternatives.',
-        feedbackType: 'positive' as const,
-      },
-      {
-        time: '18:45',
-        tag: 'Behavioral',
-        icon: 'chat',
-        aiQuestion: '"Tell me about a time you strongly disagreed with a product manager\'s architectural requirement."',
-        userAnswer: '"There was a time we were asked to implement a complex filtering system client-side to save backend resources. I pushed back because it would bloat the bundle size significantly. We ended up..."',
-        feedback: 'Good scenario, but focus more on the resolution and the data you used to persuade the PM, rather than just the conflict itself.',
-        feedbackType: 'growth' as const,
-      },
-    ],
+      { name: 'Communication', score: fb.llmHolisticScores?.communication ?? fb.communication ?? 0 },
+      { name: 'Depth of Answers', score: fb.llmHolisticScores?.depthOfAnswers ?? fb.depthOfAnswers ?? 0 },
+      { name: 'Adaptability', score: fb.llmHolisticScores?.adaptability ?? fb.adaptability ?? 0 },
+    ].filter(c => c.score > 0),
+    timeline: evals.map((ev, i) => {
+      let feedbackType: 'positive' | 'growth' = 'positive';
+      if (['weak', 'incomplete', 'vague'].includes(ev.evaluation?.toLowerCase() || '')) {
+        feedbackType = 'growth';
+      }
+      return {
+        time: `Q${i + 1}`,
+        tag: ev.topicDiscussed || 'Technical',
+        icon: feedbackType === 'positive' ? 'psychology' : 'chat',
+        aiQuestion: `"${ev.questionText}"`,
+        userAnswer: `"${ev.answerText}"`,
+        feedback: ev.reasoning,
+        feedbackType,
+      };
+    }),
   };
 
   return (
