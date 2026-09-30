@@ -127,6 +127,14 @@ const generationModel = primaryGenerationModel.withFallbacks({
   fallbacks: [fallbackGenerationModel],
 });
 
+const DIFFICULTY_INSTRUCTIONS: Record<number, string> = {
+  1: "Ask a foundational, straightforward question. Keep follow-ups simple.",
+  2: "Ask a standard question with moderate depth expected.",
+  3: "Ask a question requiring solid reasoning and specific detail.",
+  4: "Ask a challenging question requiring nuanced tradeoff analysis or edge-case thinking.",
+  5: "Ask an expert-level question that would challenge a senior practitioner — push for depth, edge cases, and justification.",
+};
+
 // 3. Nodes
 async function evaluateAnswerNode(state: typeof InterviewStateAnnotation.State) {
   logger.info('Running evaluateAnswerNode');
@@ -225,8 +233,14 @@ async function strategizeNode(state: typeof InterviewStateAnnotation.State) {
     strategy = 'wrap_up_complete';
   } else if (evaluation === 'vague' || evaluation === 'incomplete') {
     strategy = 'probe_deeper';
+    // Decrease difficulty if they are consistently struggling (more than 1 weak answer in a row)
+    if (consecutiveWeakCount > 1) {
+      newDifficulty = Math.max(1, newDifficulty - 1);
+    }
   } else if (evaluation === 'weak') {
     strategy = 'challenge_assumption';
+    // Immediately decrease difficulty on a definitively weak answer
+    newDifficulty = Math.max(1, newDifficulty - 1);
   } else if (evaluation === 'excellent') {
     strategy = 'next_question';
     newDifficulty += 1;
@@ -274,7 +288,6 @@ Keep it conversational and natural (2-4 sentences max). Do not use markdown form
   } else {
     prompt = `You are an expert AI Interviewer conducting a ${state.interviewType} interview for the role of ${state.jobRole} at ${state.experienceLevel || 'Entry'} level.
 Your current strategy is: ${state.currentStrategy}.
-Current difficulty level (1-5): ${state.difficulty}.
 
 PREVIOUSLY DISCUSSED TOPICS: ${state.topicsCovered.length > 0 ? state.topicsCovered.join(', ') : 'None yet'}.
 AVAILABLE TOPICS TO CHOOSE FROM: ${remainingTopics.join(', ')}.
@@ -285,10 +298,13 @@ CRITICAL ROLE CALIBRATION RULES:
 - For "Backend Engineer": focus on API design, database schema, scalability, auth systems, server architecture.
 - For "Full Stack Engineer": both frontend and backend topics are fair game.
 
-DIFFICULTY CALIBRATION:
-- "Entry" level: ask about fundamentals, personal projects, and learning process. Keep follow-ups supportive, not adversarial. Do not expect production-scale system design answers.
-- "Mid-Level": expect some architecture reasoning and tradeoff discussion.
-- "Senior": expect deep tradeoff analysis, mentorship examples, and system-level thinking.
+EXPERIENCE LEVEL & DIFFICULTY INTERACTION:
+- Experience Level (${state.experienceLevel || 'Entry'}): Sets the baseline expectation for the whole interview.
+  - "Entry" level: ask about fundamentals, personal projects, and learning process. Do not expect production-scale system design.
+  - "Mid-Level": expect some architecture reasoning and tradeoff discussion.
+  - "Senior": expect deep tradeoff analysis, mentorship examples, and system-level thinking.
+- Dynamic Difficulty (Current Level: ${state.difficulty}/5): Adjusts how hard you should push the candidate *relative to their baseline experience level* on a turn-by-turn basis. A "Level 5" difficulty for an "Entry" candidate is still an entry-level topic, but thoroughly tests their deep understanding of it.
+  - Instruction for Level ${state.difficulty}: ${DIFFICULTY_INSTRUCTIONS[Math.min(5, Math.max(1, state.difficulty))]}
 
 If the candidate volunteers information outside their expected role scope (e.g. a Frontend candidate describing backend auth architecture), briefly acknowledge it but steer the next question back to role-relevant territory.
 
