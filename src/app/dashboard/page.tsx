@@ -10,6 +10,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const [pastInterviews, setPastInterviews] = useState<any[]>([]);
   const [analytics, setAnalytics] = useState<any>(null);
+  const [usage, setUsage] = useState<{current: number, limit: number} | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -30,6 +31,9 @@ export default function DashboardPage() {
         
         const data = await interviewsRes.json();
         setPastInterviews(data.interviews || []);
+        if (data.usage) {
+          setUsage(data.usage);
+        }
 
         if (analyticsRes.ok) {
           const analyticsData = await analyticsRes.json();
@@ -45,20 +49,41 @@ export default function DashboardPage() {
     fetchData();
   }, [router]);
 
+  const isAtLimit = usage ? usage.current >= usage.limit : false;
+
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100 p-8 md:p-16">
       <div className="max-w-5xl mx-auto space-y-12">
-        <header className="flex items-center justify-between">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <h1 className="text-3xl font-bold">Your Dashboard</h1>
             <p className="text-neutral-400 mt-2">Welcome back. Ready for your next practice session?</p>
           </div>
-          <Link href="/setup">
-            <button className="flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-all">
-              <Plus className="w-5 h-5" />
-              New Interview
-            </button>
-          </Link>
+          <div className="flex flex-col items-end gap-2">
+            {isAtLimit ? (
+              <button disabled className="flex items-center gap-2 px-6 py-3 bg-neutral-700 text-neutral-400 font-medium rounded-xl cursor-not-allowed">
+                <Plus className="w-5 h-5" />
+                Limit Reached
+              </button>
+            ) : (
+              <Link href="/setup">
+                <button className="flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-xl transition-all">
+                  <Plus className="w-5 h-5" />
+                  New Interview
+                </button>
+              </Link>
+            )}
+            {!isLoading && usage && (
+              <div className="text-sm font-medium">
+                <span className={isAtLimit ? "text-red-400" : "text-neutral-400"}>
+                  {usage.current} of {usage.limit} interviews used this month
+                </span>
+                {isAtLimit && (
+                  <div className="text-xs text-red-400 mt-1">Upgrade to continue practicing.</div>
+                )}
+              </div>
+            )}
+          </div>
         </header>
 
         {/* Analytics Overview Section */}

@@ -7,3 +7,6 @@ export const COOKIE_NAME = 'auth_token';
 // Centralized AI Models
 export const GROQ_LLM_MODEL = process.env.GROQ_LLM_MODEL || 'openai/gpt-oss-120b';
 export const GROQ_FAST_MODEL = process.env.GROQ_FAST_MODEL || 'openai/gpt-oss-20b';
+
+// Limits
+export const FREE_TIER_INTERVIEW_LIMIT = 5;

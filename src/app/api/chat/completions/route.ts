@@ -4,7 +4,12 @@ import { NextResponse } from 'next/server';
 import { interviewGraph } from '../../../../features/interview/graph';
 import { HumanMessage, AIMessage, SystemMessage } from '@langchain/core/messages';
 import prisma from '../../../../lib/prisma';
+import { rateLimit, tooManyRequestsResponse } from '../../../../lib/rate-limiter';
 
+// Sanity-check: no more than 1 Groq call per 2 seconds per interview session.
+// Catches any bug or bot hammering the endpoint unexpectedly.
+const CHAT_LIMIT = 1;
+const CHAT_WINDOW_MS = 2000;
 
 export async function POST(req: Request) {
   try {
@@ -20,6 +25,13 @@ export async function POST(req: Request) {
     const jobRole = body?.assistant?.variableValues?.jobRole || 'Software Engineer';
     const experienceLevel = body?.assistant?.variableValues?.experienceLevel || 'Entry';
     const interviewId = body?.assistant?.variableValues?.interviewId || null;
+
+    // Rate-limit per interview session (falls back to IP if no interviewId yet)
+    const rateLimitKey = interviewId ? `chat:session:${interviewId}` : `chat:session:unknown`;
+    const rl = rateLimit(rateLimitKey, CHAT_LIMIT, CHAT_WINDOW_MS);
+    if (!rl.allowed) {
+      return tooManyRequestsResponse('Request rate too high for this session. Please wait.', rl.resetAt);
+    }
 
     console.log('Resolved interviewType:', interviewType, '| jobRole:', jobRole, '| experienceLevel:', experienceLevel);
 

@@ -15,9 +15,11 @@ model User {
   passwordHash    String
   name            String
   jobRole         String?
-  experienceLevel String?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  experienceLevel      String?
+  interviewsThisMonth  Int         @default(0)
+  usageResetAt         DateTime    @default(now())
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
   interviews      Interview[]
 }
 

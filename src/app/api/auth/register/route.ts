@@ -7,8 +7,22 @@ import { signToken } from '../../../../utils/jwt';
 import { successResponse, errorResponse } from '../../../../utils/api-response';
 import { COOKIE_NAME } from '../../../../config/constants';
 import logger from '../../../../utils/logger';
+import { rateLimit, getIp, tooManyRequestsResponse } from '../../../../lib/rate-limiter';
+
+// 5 attempts per IP per 15 minutes
+const REGISTER_LIMIT = 5;
+const REGISTER_WINDOW_MS = 15 * 60 * 1000;
 
 export async function POST(req: Request) {
+  const ip = getIp(req);
+  const rl = rateLimit(`register:${ip}`, REGISTER_LIMIT, REGISTER_WINDOW_MS);
+  if (!rl.allowed) {
+    logger.warn('Rate limit hit on /api/auth/register', { ip });
+    return tooManyRequestsResponse(
+      'Too many registration attempts. Please wait before trying again.',
+      rl.resetAt,
+    );
+  }
   try {
     const body = await req.json();
     const { email, password, name, jobRole, experienceLevel } = body;
