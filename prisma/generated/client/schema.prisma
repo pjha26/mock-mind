@@ -10,15 +10,17 @@ datasource db {
 }
 
 model User {
-  id              String      @id @default(uuid())
-  email           String      @unique
-  passwordHash    String
-  name            String
-  jobRole         String?
-  experienceLevel String?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-  interviews      Interview[]
+  id                  String      @id @default(uuid())
+  email               String      @unique
+  passwordHash        String
+  name                String
+  jobRole             String?
+  experienceLevel     String?
+  interviewsThisMonth Int         @default(0)
+  usageResetAt        DateTime    @default(now())
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  interviews          Interview[]
 }
 
 model AnswerEvaluation {

@@ -129,6 +129,8 @@ exports.Prisma.UserScalarFieldEnum = {
   name: 'name',
   jobRole: 'jobRole',
   experienceLevel: 'experienceLevel',
+  interviewsThisMonth: 'interviewsThisMonth',
+  usageResetAt: 'usageResetAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };

@@ -1082,8 +1082,18 @@ export namespace Prisma {
 
   export type AggregateUser = {
     _count: UserCountAggregateOutputType | null
+    _avg: UserAvgAggregateOutputType | null
+    _sum: UserSumAggregateOutputType | null
     _min: UserMinAggregateOutputType | null
     _max: UserMaxAggregateOutputType | null
+  }
+
+  export type UserAvgAggregateOutputType = {
+    interviewsThisMonth: number | null
+  }
+
+  export type UserSumAggregateOutputType = {
+    interviewsThisMonth: number | null
   }
 
   export type UserMinAggregateOutputType = {
@@ -1093,6 +1103,8 @@ export namespace Prisma {
     name: string | null
     jobRole: string | null
     experienceLevel: string | null
+    interviewsThisMonth: number | null
+    usageResetAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -1104,6 +1116,8 @@ export namespace Prisma {
     name: string | null
     jobRole: string | null
     experienceLevel: string | null
+    interviewsThisMonth: number | null
+    usageResetAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -1115,11 +1129,21 @@ export namespace Prisma {
     name: number
     jobRole: number
     experienceLevel: number
+    interviewsThisMonth: number
+    usageResetAt: number
     createdAt: number
     updatedAt: number
     _all: number
   }
 
+
+  export type UserAvgAggregateInputType = {
+    interviewsThisMonth?: true
+  }
+
+  export type UserSumAggregateInputType = {
+    interviewsThisMonth?: true
+  }
 
   export type UserMinAggregateInputType = {
     id?: true
@@ -1128,6 +1152,8 @@ export namespace Prisma {
     name?: true
     jobRole?: true
     experienceLevel?: true
+    interviewsThisMonth?: true
+    usageResetAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -1139,6 +1165,8 @@ export namespace Prisma {
     name?: true
     jobRole?: true
     experienceLevel?: true
+    interviewsThisMonth?: true
+    usageResetAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -1150,6 +1178,8 @@ export namespace Prisma {
     name?: true
     jobRole?: true
     experienceLevel?: true
+    interviewsThisMonth?: true
+    usageResetAt?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -1193,6 +1223,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: UserAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: UserSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: UserMinAggregateInputType
@@ -1223,6 +1265,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: UserCountAggregateInputType | true
+    _avg?: UserAvgAggregateInputType
+    _sum?: UserSumAggregateInputType
     _min?: UserMinAggregateInputType
     _max?: UserMaxAggregateInputType
   }
@@ -1234,9 +1278,13 @@ export namespace Prisma {
     name: string
     jobRole: string | null
     experienceLevel: string | null
+    interviewsThisMonth: number
+    usageResetAt: Date
     createdAt: Date
     updatedAt: Date
     _count: UserCountAggregateOutputType | null
+    _avg: UserAvgAggregateOutputType | null
+    _sum: UserSumAggregateOutputType | null
     _min: UserMinAggregateOutputType | null
     _max: UserMaxAggregateOutputType | null
   }
@@ -1262,6 +1310,8 @@ export namespace Prisma {
     name?: boolean
     jobRole?: boolean
     experienceLevel?: boolean
+    interviewsThisMonth?: boolean
+    usageResetAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     interviews?: boolean | User$interviewsArgs<ExtArgs>
@@ -1275,6 +1325,8 @@ export namespace Prisma {
     name?: boolean
     jobRole?: boolean
     experienceLevel?: boolean
+    interviewsThisMonth?: boolean
+    usageResetAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["user"]>
@@ -1286,6 +1338,8 @@ export namespace Prisma {
     name?: boolean
     jobRole?: boolean
     experienceLevel?: boolean
+    interviewsThisMonth?: boolean
+    usageResetAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
@@ -1308,6 +1362,8 @@ export namespace Prisma {
       name: string
       jobRole: string | null
       experienceLevel: string | null
+      interviewsThisMonth: number
+      usageResetAt: Date
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["user"]>
@@ -1710,6 +1766,8 @@ export namespace Prisma {
     readonly name: FieldRef<"User", 'String'>
     readonly jobRole: FieldRef<"User", 'String'>
     readonly experienceLevel: FieldRef<"User", 'String'>
+    readonly interviewsThisMonth: FieldRef<"User", 'Int'>
+    readonly usageResetAt: FieldRef<"User", 'DateTime'>
     readonly createdAt: FieldRef<"User", 'DateTime'>
     readonly updatedAt: FieldRef<"User", 'DateTime'>
   }
@@ -4221,6 +4279,8 @@ export namespace Prisma {
     name: 'name',
     jobRole: 'jobRole',
     experienceLevel: 'experienceLevel',
+    interviewsThisMonth: 'interviewsThisMonth',
+    usageResetAt: 'usageResetAt',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -4326,20 +4386,6 @@ export namespace Prisma {
 
 
   /**
-   * Reference to a field of type 'DateTime'
-   */
-  export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
-    
-
-
-  /**
-   * Reference to a field of type 'DateTime[]'
-   */
-  export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
-    
-
-
-  /**
    * Reference to a field of type 'Int'
    */
   export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
@@ -4350,6 +4396,20 @@ export namespace Prisma {
    * Reference to a field of type 'Int[]'
    */
   export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'DateTime'
+   */
+  export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
+    
+
+
+  /**
+   * Reference to a field of type 'DateTime[]'
+   */
+  export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
     
 
 
@@ -4387,6 +4447,8 @@ export namespace Prisma {
     name?: StringFilter<"User"> | string
     jobRole?: StringNullableFilter<"User"> | string | null
     experienceLevel?: StringNullableFilter<"User"> | string | null
+    interviewsThisMonth?: IntFilter<"User"> | number
+    usageResetAt?: DateTimeFilter<"User"> | Date | string
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     interviews?: InterviewListRelationFilter
@@ -4399,6 +4461,8 @@ export namespace Prisma {
     name?: SortOrder
     jobRole?: SortOrderInput | SortOrder
     experienceLevel?: SortOrderInput | SortOrder
+    interviewsThisMonth?: SortOrder
+    usageResetAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     interviews?: InterviewOrderByRelationAggregateInput
@@ -4414,6 +4478,8 @@ export namespace Prisma {
     name?: StringFilter<"User"> | string
     jobRole?: StringNullableFilter<"User"> | string | null
     experienceLevel?: StringNullableFilter<"User"> | string | null
+    interviewsThisMonth?: IntFilter<"User"> | number
+    usageResetAt?: DateTimeFilter<"User"> | Date | string
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     interviews?: InterviewListRelationFilter
@@ -4426,11 +4492,15 @@ export namespace Prisma {
     name?: SortOrder
     jobRole?: SortOrderInput | SortOrder
     experienceLevel?: SortOrderInput | SortOrder
+    interviewsThisMonth?: SortOrder
+    usageResetAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: UserCountOrderByAggregateInput
+    _avg?: UserAvgOrderByAggregateInput
     _max?: UserMaxOrderByAggregateInput
     _min?: UserMinOrderByAggregateInput
+    _sum?: UserSumOrderByAggregateInput
   }
 
   export type UserScalarWhereWithAggregatesInput = {
@@ -4443,6 +4513,8 @@ export namespace Prisma {
     name?: StringWithAggregatesFilter<"User"> | string
     jobRole?: StringNullableWithAggregatesFilter<"User"> | string | null
     experienceLevel?: StringNullableWithAggregatesFilter<"User"> | string | null
+    interviewsThisMonth?: IntWithAggregatesFilter<"User"> | number
+    usageResetAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     createdAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
   }
@@ -4646,6 +4718,8 @@ export namespace Prisma {
     name: string
     jobRole?: string | null
     experienceLevel?: string | null
+    interviewsThisMonth?: number
+    usageResetAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
     interviews?: InterviewCreateNestedManyWithoutUserInput
@@ -4658,6 +4732,8 @@ export namespace Prisma {
     name: string
     jobRole?: string | null
     experienceLevel?: string | null
+    interviewsThisMonth?: number
+    usageResetAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
     interviews?: InterviewUncheckedCreateNestedManyWithoutUserInput
@@ -4670,6 +4746,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     jobRole?: NullableStringFieldUpdateOperationsInput | string | null
     experienceLevel?: NullableStringFieldUpdateOperationsInput | string | null
+    interviewsThisMonth?: IntFieldUpdateOperationsInput | number
+    usageResetAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     interviews?: InterviewUpdateManyWithoutUserNestedInput
@@ -4682,6 +4760,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     jobRole?: NullableStringFieldUpdateOperationsInput | string | null
     experienceLevel?: NullableStringFieldUpdateOperationsInput | string | null
+    interviewsThisMonth?: IntFieldUpdateOperationsInput | number
+    usageResetAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     interviews?: InterviewUncheckedUpdateManyWithoutUserNestedInput
@@ -4694,6 +4774,8 @@ export namespace Prisma {
     name: string
     jobRole?: string | null
     experienceLevel?: string | null
+    interviewsThisMonth?: number
+    usageResetAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -4705,6 +4787,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     jobRole?: NullableStringFieldUpdateOperationsInput | string | null
     experienceLevel?: NullableStringFieldUpdateOperationsInput | string | null
+    interviewsThisMonth?: IntFieldUpdateOperationsInput | number
+    usageResetAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -4716,6 +4800,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     jobRole?: NullableStringFieldUpdateOperationsInput | string | null
     experienceLevel?: NullableStringFieldUpdateOperationsInput | string | null
+    interviewsThisMonth?: IntFieldUpdateOperationsInput | number
+    usageResetAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -4969,6 +5055,17 @@ export namespace Prisma {
     not?: NestedStringNullableFilter<$PrismaModel> | string | null
   }
 
+  export type IntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
   export type DateTimeFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -5002,8 +5099,14 @@ export namespace Prisma {
     name?: SortOrder
     jobRole?: SortOrder
     experienceLevel?: SortOrder
+    interviewsThisMonth?: SortOrder
+    usageResetAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type UserAvgOrderByAggregateInput = {
+    interviewsThisMonth?: SortOrder
   }
 
   export type UserMaxOrderByAggregateInput = {
@@ -5013,6 +5116,8 @@ export namespace Prisma {
     name?: SortOrder
     jobRole?: SortOrder
     experienceLevel?: SortOrder
+    interviewsThisMonth?: SortOrder
+    usageResetAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -5024,8 +5129,14 @@ export namespace Prisma {
     name?: SortOrder
     jobRole?: SortOrder
     experienceLevel?: SortOrder
+    interviewsThisMonth?: SortOrder
+    usageResetAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type UserSumOrderByAggregateInput = {
+    interviewsThisMonth?: SortOrder
   }
 
   export type StringWithAggregatesFilter<$PrismaModel = never> = {
@@ -5064,6 +5175,22 @@ export namespace Prisma {
     _max?: NestedStringNullableFilter<$PrismaModel>
   }
 
+  export type IntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
   export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -5076,17 +5203,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedDateTimeFilter<$PrismaModel>
     _max?: NestedDateTimeFilter<$PrismaModel>
-  }
-
-  export type IntFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
   }
 
   export type InterviewRelationFilter = {
@@ -5146,22 +5262,6 @@ export namespace Prisma {
     clarityScore?: SortOrder
     depthScore?: SortOrder
     relevanceScore?: SortOrder
-  }
-
-  export type IntWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedFloatFilter<$PrismaModel>
-    _sum?: NestedIntFilter<$PrismaModel>
-    _min?: NestedIntFilter<$PrismaModel>
-    _max?: NestedIntFilter<$PrismaModel>
   }
   export type JsonNullableFilter<$PrismaModel = never> = 
     | PatchUndefined<
@@ -5328,6 +5428,14 @@ export namespace Prisma {
     set?: string | null
   }
 
+  export type IntFieldUpdateOperationsInput = {
+    set?: number
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
   export type DateTimeFieldUpdateOperationsInput = {
     set?: Date | string
   }
@@ -5364,14 +5472,6 @@ export namespace Prisma {
     create?: XOR<InterviewCreateWithoutAnswerEvaluationsInput, InterviewUncheckedCreateWithoutAnswerEvaluationsInput>
     connectOrCreate?: InterviewCreateOrConnectWithoutAnswerEvaluationsInput
     connect?: InterviewWhereUniqueInput
-  }
-
-  export type IntFieldUpdateOperationsInput = {
-    set?: number
-    increment?: number
-    decrement?: number
-    multiply?: number
-    divide?: number
   }
 
   export type InterviewUpdateOneRequiredWithoutAnswerEvaluationsNestedInput = {
@@ -5470,6 +5570,17 @@ export namespace Prisma {
     not?: NestedStringNullableFilter<$PrismaModel> | string | null
   }
 
+  export type NestedIntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
   export type NestedDateTimeFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -5496,17 +5607,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedStringFilter<$PrismaModel>
     _max?: NestedStringFilter<$PrismaModel>
-  }
-
-  export type NestedIntFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
   }
 
   export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -5537,20 +5637,6 @@ export namespace Prisma {
     not?: NestedIntNullableFilter<$PrismaModel> | number | null
   }
 
-  export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedDateTimeFilter<$PrismaModel>
-    _max?: NestedDateTimeFilter<$PrismaModel>
-  }
-
   export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
     equals?: number | IntFieldRefInput<$PrismaModel>
     in?: number[] | ListIntFieldRefInput<$PrismaModel>
@@ -5576,6 +5662,20 @@ export namespace Prisma {
     gt?: number | FloatFieldRefInput<$PrismaModel>
     gte?: number | FloatFieldRefInput<$PrismaModel>
     not?: NestedFloatFilter<$PrismaModel> | number
+  }
+
+  export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedDateTimeFilter<$PrismaModel>
+    _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
   export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
@@ -5796,6 +5896,8 @@ export namespace Prisma {
     name: string
     jobRole?: string | null
     experienceLevel?: string | null
+    interviewsThisMonth?: number
+    usageResetAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -5807,6 +5909,8 @@ export namespace Prisma {
     name: string
     jobRole?: string | null
     experienceLevel?: string | null
+    interviewsThisMonth?: number
+    usageResetAt?: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -5870,6 +5974,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     jobRole?: NullableStringFieldUpdateOperationsInput | string | null
     experienceLevel?: NullableStringFieldUpdateOperationsInput | string | null
+    interviewsThisMonth?: IntFieldUpdateOperationsInput | number
+    usageResetAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -5881,6 +5987,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     jobRole?: NullableStringFieldUpdateOperationsInput | string | null
     experienceLevel?: NullableStringFieldUpdateOperationsInput | string | null
+    interviewsThisMonth?: IntFieldUpdateOperationsInput | number
+    usageResetAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
