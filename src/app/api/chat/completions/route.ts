@@ -14,7 +14,6 @@ const CHAT_WINDOW_MS = 2000;
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    console.log('VAPI PAYLOAD:', JSON.stringify(body, null, 2));
     const { messages } = body;
     
     if (!messages || !Array.isArray(messages)) {
@@ -32,8 +31,6 @@ export async function POST(req: Request) {
     if (!rl.allowed) {
       return tooManyRequestsResponse('Request rate too high for this session. Please wait.', rl.resetAt);
     }
-
-    console.log('Resolved interviewType:', interviewType, '| jobRole:', jobRole, '| experienceLevel:', experienceLevel);
 
     const langChainMessages = messages
       .filter((m: any) => m.role !== 'system')
@@ -78,7 +75,7 @@ export async function POST(req: Request) {
 
     let finalMessage: any = null;
 
-    console.time('llm-response-time');
+    if (process.env.NODE_ENV !== 'production') console.time('llm-response-time');
     try {
       const finalState = await interviewGraph.invoke(initialState);
       finalMessage = finalState.messages[finalState.messages.length - 1];
@@ -102,7 +99,7 @@ export async function POST(req: Request) {
       console.error('-----------------------------');
       finalMessage = { content: "I'm sorry, I encountered a temporary technical issue. Could you please repeat that?" };
     }
-    console.timeEnd('llm-response-time');
+    if (process.env.NODE_ENV !== 'production') console.timeEnd('llm-response-time');
 
     const encoder = new TextEncoder();
     const stream = new ReadableStream({

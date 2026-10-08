@@ -5,11 +5,11 @@ import Image from 'next/image';
 import { motion, useMotionValue, useTransform, animate } from 'motion/react';
 import { useState, useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
-import TopNavBar from '@/components/top-nav-bar';
-import Footer from '@/components/footer';
-import ParticleFlow from '@/components/particle-flow';
-import GodRays from '@/components/god-rays';
-import Waveform from '@/components/waveform';
+import TopNavBar from '@/components/layout/top-nav-bar';
+import Footer from '@/components/layout/footer';
+import ParticleFlow from '@/components/effects/particle-flow';
+import GodRays from '@/components/effects/god-rays';
+import Waveform from '@/components/effects/waveform';
 
 export default function Home() {
   const [isMounted, setIsMounted] = useState(false);

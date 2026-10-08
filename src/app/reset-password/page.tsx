@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import TopNavBar from '@/components/top-nav-bar';
-import Footer from '@/components/footer';
+import TopNavBar from '@/components/layout/top-nav-bar';
+import Footer from '@/components/layout/footer';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 

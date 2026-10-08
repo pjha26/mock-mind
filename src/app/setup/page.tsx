@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import TopNavBar from '@/components/top-nav-bar';
-import Footer from '@/components/footer';
+import TopNavBar from '@/components/layout/top-nav-bar';
+import Footer from '@/components/layout/footer';
 import { Brain, Network, Database, Users, ChevronDown, Rocket } from 'lucide-react';
 import { getToken, isLoggedIn } from '@/lib/auth-client';
 

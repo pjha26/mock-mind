@@ -102,7 +102,7 @@ ${adaptabilityContext}
 Candidate transcript:
 ${transcriptStr}`;
 
-    console.time('feedback-generation');
+    if (process.env.NODE_ENV !== 'production') console.time('feedback-generation');
     let response;
     try {
       response = await feedbackModel.invoke([
@@ -119,7 +119,7 @@ ${transcriptStr}`;
         new SystemMessage(prompt)
       ]);
     }
-    console.timeEnd('feedback-generation');
+    if (process.env.NODE_ENV !== 'production') console.timeEnd('feedback-generation');
 
     let parsedFeedback;
     try {

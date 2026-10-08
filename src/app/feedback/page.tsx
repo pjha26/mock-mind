@@ -1,8 +1,8 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import TopNavBar from '@/components/top-nav-bar';
-import Footer from '@/components/footer';
+import TopNavBar from '@/components/layout/top-nav-bar';
+import Footer from '@/components/layout/footer';
 import { RotateCcw, Target, Zap, MessageSquare, TrendingUp, AlertTriangle, Loader2 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 

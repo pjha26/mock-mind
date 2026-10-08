@@ -4,7 +4,7 @@ import { useVapi } from '@/features/interview/use-vapi';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Briefcase, Mic, MicOff, PhoneOff } from 'lucide-react';
 import { useState, useEffect, use } from 'react';
-import NeuralNoise from '@/components/neural-noise';
+import NeuralNoise from '@/components/effects/neural-noise';
 
 export default function InterviewRoom({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();

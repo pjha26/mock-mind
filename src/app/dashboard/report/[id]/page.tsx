@@ -1,5 +1,5 @@
-import TopNavBar from '@/components/top-nav-bar';
-import Footer from '@/components/footer';
+import TopNavBar from '@/components/layout/top-nav-bar';
+import Footer from '@/components/layout/footer';
 import ScoreRing from './score-ring';
 import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
