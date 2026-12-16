@@ -7,6 +7,13 @@ import prisma from '../../../../../lib/prisma';
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
+    const interview = await prisma.interview.findUnique({
+      where: { id },
+      select: { mode: true },
+    });
+    if (interview?.mode === 'RESUME_TEXT') {
+      return NextResponse.json({ error: 'LEGACY_INTERVIEW_MODE_FORBIDDEN' }, { status: 403 });
+    }
     const { transcript } = await req.json();
 
     if (!transcript || !Array.isArray(transcript)) {
@@ -22,8 +29,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       },
     });
     return NextResponse.json({ success: true, interviewId: updated.id });
-  } catch (error: any) {
-    console.error('Failed to save transcript:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch {
+    console.error('PUT /api/interviews/[id]/transcript', 'TRANSCRIPT_SAVE_FAILED');
+    return NextResponse.json({ error: 'TRANSCRIPT_SAVE_FAILED' }, { status: 500 });
   }
 }

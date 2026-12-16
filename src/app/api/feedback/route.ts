@@ -33,6 +33,16 @@ export async function POST(req: Request) {
 
     let transcriptData = transcript;
 
+    if (interviewId && transcriptData) {
+      const interview = await prisma.interview.findUnique({
+        where: { id: interviewId },
+        select: { mode: true },
+      });
+      if (interview?.mode === 'RESUME_TEXT') {
+        return NextResponse.json({ error: 'LEGACY_INTERVIEW_MODE_FORBIDDEN' }, { status: 403 });
+      }
+    }
+
     // If interviewId is provided, load transcript and evaluations from DB
     let answerEvaluations: any[] = [];
     let interviewRef = null;
@@ -41,6 +51,9 @@ export async function POST(req: Request) {
         where: { id: interviewId },
         include: { answerEvaluations: { orderBy: { createdAt: 'asc' } } }
       });
+      if (interview?.mode === 'RESUME_TEXT') {
+        return NextResponse.json({ error: 'LEGACY_INTERVIEW_MODE_FORBIDDEN' }, { status: 403 });
+      }
       if (!interview?.transcript) {
         return NextResponse.json({ error: 'Interview or transcript not found' }, { status: 404 });
       }
@@ -108,8 +121,8 @@ ${transcriptStr}`;
       response = await feedbackModel.invoke([
         new SystemMessage(prompt)
       ]);
-    } catch (modelError: any) {
-      console.warn(`Primary model failed, falling back to ${GROQ_FAST_MODEL}:`, modelError.message);
+    } catch {
+      console.warn('POST /api/feedback', 'FEEDBACK_PRIMARY_MODEL_FAILED');
       const fallbackModel = new ChatGroq({
         apiKey: process.env.GROQ_API_KEY || 'dummy_key',
         model: GROQ_FAST_MODEL,
@@ -125,8 +138,8 @@ ${transcriptStr}`;
     try {
       const extractedJson = extractLastJsonBlock(response.content as string);
       parsedFeedback = JSON.parse(extractedJson);
-    } catch (parseError) {
-      console.error('Feedback parsing failed after extraction, using fallback:', parseError);
+    } catch {
+      console.error('POST /api/feedback', 'FEEDBACK_PARSE_FAILED');
       parsedFeedback = {
         overallScore: 70,
         communication: 70,
@@ -193,8 +206,8 @@ ${transcriptStr}`;
     }
 
     return NextResponse.json(parsedFeedback);
-  } catch (error: any) {
-    console.error('Feedback generation failed:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch {
+    console.error('POST /api/feedback', 'FEEDBACK_GENERATION_FAILED');
+    return NextResponse.json({ error: 'FEEDBACK_GENERATION_FAILED' }, { status: 500 });
   }
 }

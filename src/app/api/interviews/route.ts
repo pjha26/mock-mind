@@ -44,7 +44,24 @@ export async function POST(req: Request) {
       );
     }
 
-    const { type, role } = await req.json();
+    const { type, role, experienceLevel, difficulty, mode = 'STANDARD' } = await req.json();
+
+    if (mode !== 'STANDARD' && mode !== 'RESUME_TEXT') {
+      return NextResponse.json({ error: 'INVALID_INTERVIEW_MODE' }, { status: 400 });
+    }
+
+    if (mode === 'RESUME_TEXT') {
+      if (process.env.RESUME_MODE_ENABLED !== 'true') {
+        return NextResponse.json({ error: 'RESUME_MODE_DISABLED' }, { status: 403 });
+      }
+      if (
+        typeof role !== 'string' || !role.trim() ||
+        !['Entry', 'Mid-Level', 'Senior'].includes(experienceLevel) ||
+        !Number.isInteger(difficulty) || difficulty < 1 || difficulty > 5
+      ) {
+        return NextResponse.json({ error: 'INVALID_RESUME_INTERVIEW_SETTINGS' }, { status: 400 });
+      }
+    }
 
     // Use a transaction to ensure atomicity
     const [interview] = await prisma.$transaction([
@@ -53,6 +70,7 @@ export async function POST(req: Request) {
           userId: userId,
           type: type || 'Behavioral',
           status: 'IN_PROGRESS',
+          ...(mode === 'RESUME_TEXT' && { mode, jobRole: role.trim(), experienceLevel, difficulty }),
         },
       }),
       prisma.user.update({
@@ -66,9 +84,9 @@ export async function POST(req: Request) {
 
     const beaconToken = await generateBeaconToken(interview.id, userId);
     return NextResponse.json({ id: interview.id, beaconToken }, { status: 201 });
-  } catch (error: any) {
-    console.error('Failed to create interview:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch {
+    console.error('POST /api/interviews', 'INTERVIEW_CREATE_FAILED');
+    return NextResponse.json({ error: 'INTERVIEW_CREATE_FAILED' }, { status: 500 });
   }
 }
 
@@ -96,6 +114,22 @@ export async function GET(req: Request) {
     const interviews = await prisma.interview.findMany({
       where: { userId: user.userId },
       orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        userId: true,
+        type: true,
+        status: true,
+        transcript: true,
+        feedback: true,
+        topicsCovered: true,
+        difficulty: true,
+        consecutiveWeakCount: true,
+        startedAt: true,
+        endedAt: true,
+        createdAt: true,
+        updatedAt: true,
+        lastActivityAt: true,
+      },
     });
     
     const dbUser = await prisma.user.findUnique({ where: { id: user.userId } });
@@ -105,7 +139,8 @@ export async function GET(req: Request) {
     };
 
     return NextResponse.json({ interviews, usage });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch {
+    console.error('GET /api/interviews', 'INTERVIEW_LIST_FAILED');
+    return NextResponse.json({ error: 'INTERVIEW_LIST_FAILED' }, { status: 500 });
   }
 }

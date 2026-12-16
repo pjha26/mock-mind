@@ -4,9 +4,10 @@ import ScoreRing from './score-ring';
 import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 
-export default async function ReportPage({ params }: { params: { id: string } }) {
+export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const interview = await prisma.interview.findUnique({
-    where: { id: params.id },
+    where: { id },
     include: {
       user: true,
       answerEvaluations: {
@@ -15,7 +16,7 @@ export default async function ReportPage({ params }: { params: { id: string } })
     }
   });
 
-  if (!interview) {
+  if (!interview || interview.mode === 'RESUME_TEXT') {
     notFound();
   }
 

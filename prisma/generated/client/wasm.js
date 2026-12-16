@@ -153,6 +153,9 @@ exports.Prisma.InterviewScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   type: 'type',
+  mode: 'mode',
+  jobRole: 'jobRole',
+  experienceLevel: 'experienceLevel',
   status: 'status',
   transcript: 'transcript',
   feedback: 'feedback',
@@ -166,6 +169,15 @@ exports.Prisma.InterviewScalarFieldEnum = {
   lastActivityAt: 'lastActivityAt'
 };
 
+exports.Prisma.ResumeProfileScalarFieldEnum = {
+  interviewId: 'interviewId',
+  extractedJson: 'extractedJson',
+  turnState: 'turnState',
+  revision: 'revision',
+  createdAt: 'createdAt',
+  expiresAt: 'expiresAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -173,6 +185,10 @@ exports.Prisma.SortOrder = {
 
 exports.Prisma.NullableJsonNullValueInput = {
   DbNull: Prisma.DbNull,
+  JsonNull: Prisma.JsonNull
+};
+
+exports.Prisma.JsonNullValueInput = {
   JsonNull: Prisma.JsonNull
 };
 
@@ -191,12 +207,16 @@ exports.Prisma.JsonNullValueFilter = {
   JsonNull: Prisma.JsonNull,
   AnyNull: Prisma.AnyNull
 };
-
+exports.InterviewMode = exports.$Enums.InterviewMode = {
+  STANDARD: 'STANDARD',
+  RESUME_TEXT: 'RESUME_TEXT'
+};
 
 exports.Prisma.ModelName = {
   User: 'User',
   AnswerEvaluation: 'AnswerEvaluation',
-  Interview: 'Interview'
+  Interview: 'Interview',
+  ResumeProfile: 'ResumeProfile'
 };
 
 /**

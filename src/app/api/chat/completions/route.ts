@@ -25,6 +25,14 @@ export async function POST(req: Request) {
     const experienceLevel = body?.assistant?.variableValues?.experienceLevel || 'Entry';
     const interviewId = body?.assistant?.variableValues?.interviewId || null;
 
+    const interview = interviewId ? await prisma.interview.findUnique({
+      where: { id: interviewId },
+      select: { mode: true, topicsCovered: true, difficulty: true, consecutiveWeakCount: true },
+    }) : null;
+    if (interview?.mode === 'RESUME_TEXT') {
+      return NextResponse.json({ error: 'LEGACY_INTERVIEW_MODE_FORBIDDEN' }, { status: 403 });
+    }
+
     // Rate-limit per interview session (falls back to IP if no interviewId yet)
     const rateLimitKey = interviewId ? `chat:session:${interviewId}` : `chat:session:unknown`;
     const rl = rateLimit(rateLimitKey, CHAT_LIMIT, CHAT_WINDOW_MS);
@@ -44,18 +52,12 @@ export async function POST(req: Request) {
     let dbDifficulty = 1;
     let dbConsecutiveWeakCount = 0;
 
-    if (interviewId) {
-      const interview = await prisma.interview.findUnique({
-        where: { id: interviewId },
-        select: { topicsCovered: true, difficulty: true, consecutiveWeakCount: true }
-      });
-      if (interview) {
-        if (Array.isArray(interview.topicsCovered)) {
-          dbTopicsCovered = interview.topicsCovered as string[];
-        }
-        dbDifficulty = interview.difficulty ?? 1;
-        dbConsecutiveWeakCount = interview.consecutiveWeakCount ?? 0;
+    if (interview) {
+      if (Array.isArray(interview.topicsCovered)) {
+        dbTopicsCovered = interview.topicsCovered as string[];
       }
+      dbDifficulty = interview.difficulty ?? 1;
+      dbConsecutiveWeakCount = interview.consecutiveWeakCount ?? 0;
     }
 
     const initialState = {
@@ -90,13 +92,11 @@ export async function POST(req: Request) {
             difficulty: finalState.difficulty,
             consecutiveWeakCount: finalState.consecutiveWeakCount
           }
-        }).catch((e: any) => console.error('Failed to update interview state', e));
+        }).catch(() => console.error('POST /api/chat/completions', 'INTERVIEW_STATE_UPDATE_FAILED'));
       }
 
-    } catch (llmError: any) {
-      console.error('=== LLM INVOCATION FAILED ===');
-      console.error(llmError);
-      console.error('-----------------------------');
+    } catch {
+      console.error('POST /api/chat/completions', 'INTERVIEW_GRAPH_FAILED');
       finalMessage = { content: "I'm sorry, I encountered a temporary technical issue. Could you please repeat that?" };
     }
     if (process.env.NODE_ENV !== 'production') console.timeEnd('llm-response-time');
@@ -139,8 +139,8 @@ export async function POST(req: Request) {
       },
     });
 
-  } catch (error: any) {
-    console.error('API Error:', error);
-    return NextResponse.json({ error: error.message, stack: error.stack }, { status: 500 });
+  } catch {
+    console.error('POST /api/chat/completions', 'CHAT_COMPLETION_FAILED');
+    return NextResponse.json({ error: 'CHAT_COMPLETION_FAILED' }, { status: 500 });
   }
 }

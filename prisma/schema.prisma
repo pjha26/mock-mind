@@ -38,10 +38,18 @@ model AnswerEvaluation {
   interview       Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
 }
 
+enum InterviewMode {
+  STANDARD
+  RESUME_TEXT
+}
+
 model Interview {
   id             String    @id @default(uuid())
   userId         String
   type           String
+  mode           InterviewMode @default(STANDARD)
+  jobRole        String?
+  experienceLevel String?
   status         String
   transcript           Json?
   feedback             Json?
@@ -55,4 +63,17 @@ model Interview {
   lastActivityAt DateTime  @default(now())
   user           User      @relation(fields: [userId], references: [id])
   answerEvaluations AnswerEvaluation[]
+  resumeProfile  ResumeProfile?
+}
+
+model ResumeProfile {
+  interviewId   String    @id
+  interview     Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  extractedJson Json
+  turnState     Json?
+  revision      Int       @default(0)
+  createdAt     DateTime  @default(now())
+  expiresAt     DateTime
+
+  @@index([expiresAt])
 }
