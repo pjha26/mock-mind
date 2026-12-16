@@ -8,7 +8,7 @@ import prisma from '../../lib/prisma';
 import { GROQ_LLM_MODEL, GROQ_FAST_MODEL } from '../../config/constants';
 
 // Topic pools per interview type
-const TOPIC_POOLS: Record<string, string[]> = {
+export const TOPIC_POOLS: Record<string, string[]> = {
   'Behavioral': [
     'a time you showed leadership or ownership',
     'how you handle disagreement with a peer or teammate',
