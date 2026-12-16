@@ -73,13 +73,13 @@ export async function POST(req: Request) {
           ...(mode === 'RESUME_TEXT' && { mode, jobRole: role.trim(), experienceLevel, difficulty }),
         },
       }),
-      prisma.user.update({
+      ...(mode === 'STANDARD' ? [prisma.user.update({
         where: { id: userId },
         data: {
           interviewsThisMonth: currentUsage + 1,
           usageResetAt: resetAt,
         }
-      })
+      })] : [])
     ]);
 
     const beaconToken = await generateBeaconToken(interview.id, userId);
