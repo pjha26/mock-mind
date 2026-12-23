@@ -9,6 +9,7 @@ import prisma from '@/lib/prisma';
 import { ResumeError } from '@/lib/resume/errors';
 import { getActiveProfile } from '@/lib/resume/profile-access';
 import { turnStateSchema } from '@/lib/resume/turn-state';
+import type { TurnState } from '@/lib/resume/turn-state';
 
 export const runtime = 'nodejs';
 
@@ -23,6 +24,57 @@ const revisionConflict = () => new TurnError('REVISION_CONFLICT', 409);
 
 class TurnError extends Error {
   constructor(readonly code: string, readonly status: number) { super(code); }
+}
+
+async function getOwnedInterview(req: Request, params: Promise<{ id: string }>) {
+  const user = await getUserFromRequest(req);
+  if (!user) throw new TurnError('NOT_OWNER', 401);
+  const { id } = await params;
+  const owner = { id, userId: user.userId };
+  const interview = await prisma.interview.findFirst({ where: owner, select: {
+    id: true, mode: true, status: true, type: true, jobRole: true, experienceLevel: true,
+    difficulty: true, updatedAt: true,
+  } });
+  if (!interview) throw new ResumeError('NOT_OWNER');
+  if (interview.mode !== 'RESUME_TEXT') throw new ResumeError('MODE_NOT_RESUME');
+  if (process.env.RESUME_MODE_ENABLED !== 'true') throw new ResumeError('FLAG_OFF');
+  return { owner, interview };
+}
+
+function publicTurn(state: TurnState, revision: number) {
+  const closing = state.activeTopicId === null;
+  return {
+    question: state.question,
+    closing,
+    questionNumber: state.activeTopicId === null ? state.covered.length : state.pool.indexOf(state.activeTopicId) + 1,
+    difficulty: state.difficulty,
+    revision,
+  };
+}
+
+function turnErrorResponse(error: unknown) {
+  if (error instanceof ResumeError || error instanceof TurnError) {
+    return NextResponse.json({ error: error.code }, { status: error.status });
+  }
+  console.error(route, 'RESUME_TURN_FAILED');
+  return NextResponse.json({ error: 'RESUME_TURN_FAILED' }, { status: 500 });
+}
+
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { owner } = await getOwnedInterview(req, params);
+    // Recovery must never run the expired-profile cleanup used by POST.
+    const profile = await prisma.resumeProfile.findUnique({
+      where: { interviewId: owner.id, interview: { userId: owner.userId, mode: 'RESUME_TEXT' } },
+      select: { revision: true, turnState: true, expiresAt: true },
+    });
+    if (!profile || profile.expiresAt.getTime() <= Date.now()) throw new ResumeError('EXPIRED_OR_MISSING');
+    const body = profile.revision === 0 ? { started: false } :
+      { started: true, ...publicTurn(turnStateSchema.parse(profile.turnState), profile.revision) };
+    return NextResponse.json(body, { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch (error) {
+    return turnErrorResponse(error);
+  }
 }
 
 async function runModel(instruction: string, data: unknown, signal: AbortSignal) {
@@ -51,21 +103,12 @@ async function runModel(instruction: string, data: unknown, signal: AbortSignal)
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const user = await getUserFromRequest(req);
-    if (!user) throw new TurnError('NOT_OWNER', 401);
-    const { id } = await params;
-    const owner = { id, userId: user.userId };
-    const interview = await prisma.interview.findFirst({ where: owner, select: {
-      id: true, mode: true, status: true, type: true, jobRole: true, experienceLevel: true,
-      difficulty: true, updatedAt: true,
-    } });
-    if (!interview) throw new ResumeError('NOT_OWNER');
-    if (interview.mode !== 'RESUME_TEXT') throw new ResumeError('MODE_NOT_RESUME');
-    if (process.env.RESUME_MODE_ENABLED !== 'true') throw new ResumeError('FLAG_OFF');
+    const { owner, interview } = await getOwnedInterview(req, params);
+    const { id, userId } = owner;
 
     const input = turnRequest.safeParse(await req.json().catch(() => null));
     if (!input.success) throw new TurnError('INVALID_TURN_REQUEST', 400);
-    const profile = await getActiveProfile(id, user.userId);
+    const profile = await getActiveProfile(id, userId);
     if (input.data.clientTurnId && Number(input.data.clientTurnId.split(':', 1)[0]) !== profile.revision) {
       throw revisionConflict();
     }
@@ -81,7 +124,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       interview, profile.extractedJson, generic, prior, answer, (instruction, data) => runModel(instruction, data, req.signal),
     ).catch(async (error: unknown) => {
       const active = await prisma.resumeProfile.findUnique({
-        where: { interviewId: id, interview: { userId: user.userId } }, select: { expiresAt: true },
+        where: { interviewId: id, interview: { userId } }, select: { expiresAt: true },
       });
       if (!active || active.expiresAt.getTime() <= Date.now()) throw new ResumeError('EXPIRED_OR_MISSING');
       throw error;
@@ -103,14 +146,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
       if (!prior) {
         const account = await tx.user.findUniqueOrThrow({
-          where: { id: user.userId }, select: { interviewsThisMonth: true, usageResetAt: true },
+          where: { id: userId }, select: { interviewsThisMonth: true, usageResetAt: true },
         });
         const reset = account.usageResetAt.getTime() < now.getTime() - 30 * 24 * 60 * 60 * 1000;
         if (!reset && account.interviewsThisMonth >= FREE_TIER_INTERVIEW_LIMIT) {
           throw new TurnError(limitError, 403);
         }
         const charged = await tx.user.updateMany({
-          where: { id: user.userId, interviewsThisMonth: account.interviewsThisMonth, usageResetAt: account.usageResetAt },
+          where: { id: userId, interviewsThisMonth: account.interviewsThisMonth, usageResetAt: account.usageResetAt },
           data: reset ? { interviewsThisMonth: 1, usageResetAt: now } : { interviewsThisMonth: { increment: 1 } },
         });
         if (charged.count !== 1) throw revisionConflict();
@@ -134,18 +177,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     });
 
     return NextResponse.json({
-      question: state.question,
-      closing,
+      ...publicTurn(state, profile.revision + 1),
       ...(closing && { message: 'That concludes the interview.' }),
-      questionNumber: closing ? state.covered.length : state.pool.indexOf(state.activeTopicId!) + 1,
-      difficulty: state.difficulty,
-      revision: profile.revision + 1,
     });
   } catch (error) {
-    if (error instanceof ResumeError || error instanceof TurnError) {
-      return NextResponse.json({ error: error.code }, { status: error.status });
-    }
-    console.error(route, 'RESUME_TURN_FAILED');
-    return NextResponse.json({ error: 'RESUME_TURN_FAILED' }, { status: 500 });
+    return turnErrorResponse(error);
   }
 }

@@ -86,7 +86,7 @@ export async function runResumeTurn(
   ).catch(() => '')));
   const focus = generated.success ? generated.data.focus : 'decision';
   const ask = (item.grounded ? questions : genericQuestions)[focus];
-  const wording = state.followUps && prior?.question?.includes(ask)
+  const wording = state.challenge ? 'what evidence supports your approach' : state.followUps && prior?.question?.includes(ask)
     ? (item.grounded ? 'what specific action did you take' : 'what would you try first') : ask;
   const question = item.grounded ? `For “${item.label}”, ${wording}?` :
     `Thinking about ${item.label}, ${wording}?`;

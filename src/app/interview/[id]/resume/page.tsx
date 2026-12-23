@@ -34,20 +34,38 @@ function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function requestTurn(endpoint: string, answer: string, clientTurnId: string): Promise<TurnResult> {
+async function fetchTurn(endpoint: string, payload?: { answer: string; clientTurnId: string }): Promise<TurnResult | { started: false }> {
   try {
     const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...authHeaders() },
-      body: JSON.stringify({ answer, clientTurnId }),
+      method: payload ? 'POST' : 'GET',
+      headers: payload ? { 'Content-Type': 'application/json', ...authHeaders() } : authHeaders(),
+      body: payload ? JSON.stringify(payload) : undefined,
+      cache: 'no-store',
     });
     const data = await response.json();
     if (!response.ok) return { error: typeof data?.error === 'string' && Object.hasOwn(TURN_ERRORS, data.error) ? data.error : 'REQUEST_FAILED' };
+    if (!payload && data?.started === false) return { started: false };
     const parsed = turnSchema.safeParse(data);
     return parsed.success ? { turn: parsed.data } : { error: 'REQUEST_FAILED' };
   } catch {
     return { error: 'REQUEST_FAILED' };
   }
+}
+
+async function requestTurn(endpoint: string, answer: string, clientTurnId: string): Promise<TurnResult> {
+  const result = await fetchTurn(endpoint, { answer, clientTurnId });
+  return 'started' in result ? { error: 'REQUEST_FAILED' } : result;
+}
+
+async function recoverTurn(endpoint: string): Promise<TurnResult> {
+  const result = await fetchTurn(endpoint);
+  if (!('started' in result)) return result;
+  const opened = await requestTurn(endpoint, '', '0:opening-1');
+  if ('error' in opened && opened.error === 'REVISION_CONFLICT') {
+    const latest = await fetchTurn(endpoint);
+    if (!('started' in latest)) return latest;
+  }
+  return opened;
 }
 
 function ResumeInterview({ id }: { id: string }) {
@@ -62,7 +80,7 @@ function ResumeInterview({ id }: { id: string }) {
 
   useEffect(() => {
     let active = true;
-    const request = opening.current ??= requestTurn(endpoint, '', '0:opening-1');
+    const request = opening.current ??= recoverTurn(endpoint);
     void request.then((result) => {
       if (!active) return;
       opening.current = null;

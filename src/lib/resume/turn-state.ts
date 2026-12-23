@@ -13,6 +13,7 @@ export const turnStateSchema = z.strictObject({
   difficulty: z.number().int().min(1).max(5),
   weakStreak: z.number().int().min(0).max(4),
   followUps: z.number().int().min(0).max(3),
+  challenge: z.boolean().optional(),
   evidence: z.array(z.string().min(1).max(200)).max(48),
 }).refine((s) => s.pool.length % 2 === 0 && new Set(s.pool).size === s.pool.length &&
   s.pool.every((id, i) => id.startsWith(i % 2 === 0 ? 'resume:' : 'generic:')) &&
@@ -56,6 +57,7 @@ export function decideTurn(state: TurnState, label: Label, evidence: string) {
 
   const change = label === 'excellent' ? 1 : label === 'weak' || (struggling && weakStreak > 1) ? -1 : 0;
   const difficulty = Math.max(1, Math.min(5, state.difficulty + change));
-  return { ...updated, difficulty, activeTopicId: struggling ? state.activeTopicId : next,
-    followUps: struggling ? state.followUps + 1 : 0 };
+  const followUp = struggling && !state.challenge && state.followUps < 3;
+  return { ...updated, difficulty, activeTopicId: followUp ? state.activeTopicId : next,
+    followUps: followUp ? state.followUps + 1 : 0, challenge: followUp && label === 'weak' };
 }
