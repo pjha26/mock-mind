@@ -101,11 +101,14 @@ it('POST rejects a stale client revision before scoring or writing', async () =>
 function fakeTransaction(writeCount: number) {
   let total = 0;
   let revision = 0;
+  let persisted: TurnState | null = null;
   const charge = vi.fn();
-  mocks.profile.mockImplementation(async () => read(revision, revision ? state : null));
+  const save = vi.fn();
+  mocks.profile.mockImplementation(async () => read(revision, persisted));
   mocks.transaction.mockImplementation(async (callback) => {
     let pendingCharge = 0;
     let pendingRevision = revision;
+    let pendingState = persisted;
     const result = await callback({
       interview: { updateMany: async () => ({ count: 1 }), update: async () => ({}) },
       user: {
@@ -114,14 +117,20 @@ function fakeTransaction(writeCount: number) {
       },
       resumeProfile: {
         findUnique: async () => read(revision, null),
-        updateMany: async () => { pendingRevision += writeCount; return { count: writeCount }; },
+        updateMany: async (args: { data: { turnState: TurnState } }) => {
+          save(args);
+          pendingRevision += writeCount;
+          pendingState = args.data.turnState;
+          return { count: writeCount };
+        },
       },
     });
     total += pendingCharge;
     revision = pendingRevision;
+    persisted = pendingState;
     return result;
   });
-  return { charge, total: () => total };
+  return { charge, save, total: () => total, state: () => persisted };
 }
 
 it('charges for the first question once and rejects its retry', async () => {
@@ -129,6 +138,11 @@ it('charges for the first question once and rejects its retry', async () => {
   expect((await open()).status).toBe(200);
   expect((await open()).status).toBe(409);
   expect(database.charge).toHaveBeenCalledTimes(1);
+  expect(database.save).toHaveBeenCalledTimes(1);
+  expect(database.save).toHaveBeenCalledWith(expect.objectContaining({
+    where: expect.objectContaining({ revision: 0 }),
+    data: expect.objectContaining({ turnState: expect.objectContaining({ turns: { version: 1, records: [] } }) }),
+  }));
   expect(database.total()).toBe(1);
 });
 
@@ -139,4 +153,26 @@ it('rolls back the staged charge when saving the turn conflicts', async () => {
   expect(await response.json()).toEqual({ error: 'REVISION_CONFLICT' });
   expect(database.charge).toHaveBeenCalledTimes(1);
   expect(database.total()).toBe(0);
+});
+
+it('commits each evaluated answer once and leaves state unchanged on retry or invalid scores', async () => {
+  const database = fakeTransaction(1);
+  expect((await open()).status).toBe(200);
+  const answer = (revision: number, text: string) => POST(new Request('http://localhost/resume-turn', {
+    method: 'POST', body: JSON.stringify({ answer: text, clientTurnId: `${revision}:answer` }),
+  }), params);
+  const reply = (clarity: number) => ({ choices: [{ message: { content: JSON.stringify({
+    label: 'strong', clarity, depth: 4, relevance: 3, evidence: 'Described the selected approach.',
+  }) } }] });
+  mocks.model.mockResolvedValueOnce(reply(4));
+  expect((await answer(1, 'I selected an index.')).status).toBe(200);
+  expect(database.state()?.turns?.records).toEqual([expect.objectContaining({
+    turnIndex: 1, label: 'strong', clarity: 4, depth: 4, relevance: 3,
+  })]);
+  expect((await answer(1, 'I selected an index.')).status).toBe(409);
+  mocks.model.mockResolvedValueOnce(reply(0)).mockResolvedValueOnce(reply(6));
+  expect((await answer(2, 'I measured the result.')).status).toBe(422);
+  expect(database.save).toHaveBeenCalledTimes(2);
+  expect(database.state()?.turns?.records).toHaveLength(1);
+  expect(database.total()).toBe(1);
 });

@@ -53,3 +53,14 @@ it('bounds evidence and discards notes with contact details or verbatim answers'
   expect(trimEvidence('Ask ada@example.test', 'Built a cache', 'strong')).toBe('Answer assessed as strong.');
   expect(trimEvidence('I built a cache for the service', 'I built a cache for the service', 'strong')).toBe('Answer assessed as strong.');
 });
+
+it('accepts legacy state and rejects more than 48 scored turns', () => {
+  expect(turnStateSchema.safeParse(state).success).toBe(true);
+  const record = { topicId: pool[0], kind: 'resume', label: 'strong', clarity: 3, depth: 3, relevance: 3, difficultyAtTurn: 2 };
+  const scored = { ...state, startingDifficulty: 2, covered: [pool[0]], evidence: Array(48).fill('A note.'),
+    turns: { version: 1, records: Array.from({ length: 48 }, (_, i) => ({ ...record, turnIndex: i + 1 })) } };
+  expect(turnStateSchema.safeParse(scored).success).toBe(true);
+  scored.turns.records.push({ ...record, turnIndex: 49 });
+  scored.evidence.push('A note.');
+  expect(turnStateSchema.safeParse(scored).success).toBe(false);
+});
