@@ -1,0 +1,5 @@
+{
+  "crons": [
+    { "path": "/api/cron/purge-resume-profiles", "schedule": "0 3 * * *" }
+  ]
+}
