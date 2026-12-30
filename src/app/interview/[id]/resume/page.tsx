@@ -7,6 +7,7 @@ import { z } from 'zod';
 import TopNavBar from '@/components/layout/top-nav-bar';
 import Footer from '@/components/layout/footer';
 import { getToken } from '@/lib/auth-client';
+import type { ResumeFeedback } from '@/app/api/interviews/[id]/resume-feedback/route';
 
 const ANSWER_LIMIT = 4000;
 const turnSchema = z.object({
@@ -77,6 +78,9 @@ function ResumeInterview({ id }: { id: string }) {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [ended, setEnded] = useState<'ended' | 'deleted' | null>(null);
+  const [feedback, setFeedback] = useState<ResumeFeedback | null>(null);
+  const [feedbackError, setFeedbackError] = useState('');
+  const [loadingFeedback, setLoadingFeedback] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -125,6 +129,28 @@ function ResumeInterview({ id }: { id: string }) {
     setAnswer('');
     setError('');
     setEnded(reason);
+    setFeedback(null);
+    setFeedbackError('');
+  };
+
+  const getFeedback = async () => {
+    if (!turn?.closing || inFlight.current) return;
+    inFlight.current = true;
+    setLoadingFeedback(true);
+    setFeedbackError('');
+    setFeedback(null);
+    try {
+      const response = await fetch(`/api/interviews/${id}/resume-feedback`, { method: 'POST', headers: authHeaders(), cache: 'no-store' });
+      const data = await response.json();
+      if (response.ok) setFeedback(data);
+      else setFeedbackError(data.error === 'EXPIRED_OR_MISSING' ? 'The session data has expired.' :
+        data.error === 'RATE_LIMITED' ? 'Too many requests. Wait a few minutes and try again.' : 'Feedback is unavailable. Please try again.');
+    } catch {
+      setFeedbackError('Feedback is unavailable. Please try again.');
+    } finally {
+      inFlight.current = false;
+      setLoadingFeedback(false);
+    }
   };
 
   const removeResume = async () => {
@@ -189,8 +215,52 @@ function ResumeInterview({ id }: { id: string }) {
         {error !== 'NOT_OWNER' && error !== 'EXPIRED_OR_MISSING' && (
           <div className="flex flex-wrap gap-x-6 border-t border-outline-variant pt-3 text-sm">
             {turn?.question && !closingMessage && !mustReturnToSetup && <button type="button" disabled={busy} onClick={() => { if (!inFlight.current) end('ended'); }} className="min-h-11 underline underline-offset-4 disabled:opacity-50">End interview</button>}
-            {ended !== 'deleted' && <button type="button" disabled={busy} onClick={removeResume} className="min-h-11 underline underline-offset-4 disabled:opacity-50">Delete my resume</button>}
+            {ended !== 'deleted' && <button type="button" disabled={busy || loadingFeedback} onClick={removeResume} className="min-h-11 underline underline-offset-4 disabled:opacity-50">Delete my resume</button>}
           </div>
+        )}
+        {turn?.closing && (
+          <section aria-labelledby="resume-feedback-heading" className="space-y-5 border-t border-outline-variant pt-5">
+            <h2 id="resume-feedback-heading" className="text-xl font-semibold">Interview feedback</h2>
+            <button type="button" disabled={busy || loadingFeedback} onClick={getFeedback} className="rounded-lg bg-[#3b82f6] px-5 py-3 font-semibold text-white disabled:opacity-50">
+              {loadingFeedback ? 'Preparing feedback…' : 'Get feedback'}
+            </button>
+            {feedbackError && <p role="alert">{feedbackError}</p>}
+            {feedback && <div className="space-y-5 break-words">
+              <div aria-live="polite" className="space-y-2">
+                <p>Answered turns: {feedback.answeredTurns}</p>
+                {feedback.notice && <p>{feedback.notice}</p>}
+                {feedback.scores ? <dl className="grid grid-cols-2 gap-2 tabular-nums sm:grid-cols-4">
+                  {Object.entries(feedback.scores).map(([label, score]) => <div key={label}><dt className="capitalize">{label}</dt><dd>{score}/100</dd></div>)}
+                </dl> : <p>Scores unavailable.</p>}
+                {feedback.labelCounts && <p>{Object.entries(feedback.labelCounts).map(([label, count]) => `${label}: ${count}`).join(' · ')}</p>}
+                {feedback.startingDifficulty !== null && feedback.finalDifficulty !== null &&
+                  <p>Difficulty: {feedback.startingDifficulty}/5 to {feedback.finalDifficulty}/5</p>}
+              </div>
+              {feedback.coaching ? (
+                ([
+                  ['Strengths', feedback.coaching.strengths],
+                  ['Weaknesses', feedback.coaching.weaknesses],
+                  ['Practice targets', feedback.coaching.practiceTargets],
+                ] as const).map(([title, items]) => items.length > 0 && <section key={title}>
+                  <h3 className="font-semibold">{title}</h3>
+                  <ul className="list-disc space-y-1 pl-5">{items.map(({ turnIndex, text }, index) =>
+                    <li key={index}>Answer {turnIndex}: {text}</li>)}</ul>
+                </section>)
+              ) : <p>Written coaching is unavailable.</p>}
+              {feedback.resume.claims.length > 0 && <section className="space-y-2">
+                <h3 className="font-semibold">Resume claims</h3>
+                <p>{feedback.resume.notice}</p>
+                <ul className="list-disc space-y-1 pl-5">{feedback.resume.claims.map(({ summary, status }, index) =>
+                  <li key={index}>{summary} · {status}</li>)}</ul>
+              </section>}
+              {feedback.resume.improvements.length > 0 && <section>
+                <h3 className="font-semibold">Resume improvements</h3>
+                <ul className="list-disc space-y-1 pl-5">{feedback.resume.improvements.map(({ turnIndex, text }, index) =>
+                  <li key={index}>Answer {turnIndex}: {text}</li>)}</ul>
+              </section>}
+              <p className="text-sm text-on-surface-variant">{feedback.disclaimer}</p>
+            </div>}
+          </section>
         )}
       </main>
       <Footer />
